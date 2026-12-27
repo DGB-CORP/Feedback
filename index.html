@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Вавилонская библеотека</title>
+<title>Вавилонская библиотека</title>
 <link id="fav" rel="icon" type="image/png" href="favicon.png">
 <script>
 (() => {
@@ -103,7 +103,7 @@ a{color:#34345C}
 
 <section id="admin" hidden>
   <div class="box" id="login">
-    <div class="bar">Вход для модератора</div>
+    <div class="bar">Вход для папочки</div>
     <input id="email" type="email" placeholder="Эл. почта" autocomplete="username"><br><br>
     <input id="pass" type="password" placeholder="Пароль" autocomplete="current-password">
     <button id="enter">Войти</button>
@@ -219,13 +219,13 @@ addEventListener('drop', e => {
 
 $('send').onclick = async () => {
   const body = $('text').value.trim();
-  if (!body && !files.length) return $('msg').textContent = 'Напишите текст или прикрепите файл.';
+  if (!body && !files.length) return $('msg').textContent = 'Напиши хоть что-то или прикрепи файл';
   if (!db) return $('msg').textContent = 'Supabase не настроен: впишите URL и ключ в index.html.';
   busy = true; $('send').disabled = true; $('msg').textContent = 'Отправляем…';
   try {
     const folder = crypto.randomUUID(), paths = [];
     for (const {file} of files) {
-      const e = ext(file.name), path = `${folder}/${paths.length}.${e}`; // имя файла пользователя не сохраняется
+      const e = ext(file.name), path = `${folder}/${paths.length}.${e}`; 
       const {error} = await db.storage.from('attachments').upload(path, new Blob([file], {type: MIME[e]}));
       if (error) throw error;
       paths.push(path);
