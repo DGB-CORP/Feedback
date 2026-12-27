@@ -153,7 +153,7 @@ function fall(t) {
 }
 addEventListener('resize', size); size(); requestAnimationFrame(fall);
 
-let type = 'complaint', files = [], busy = false;
+let type = 'suggestion', files = [], busy = false;
 const MIME = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',mp3:'audio/mpeg',ogg:'audio/ogg',wav:'audio/wav',m4a:'audio/mp4',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'};
 const ext = n => n.split('.').pop().toLowerCase();
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
@@ -173,8 +173,7 @@ document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
   });
   $('text').placeholder = type === 'complaint' ? 'Расскажи папочке' : 'Есть идеи?';
 });
-document.querySelector('#composer [data-type="complaint"]').click();
-
+document.querySelector('#composer [data-type="suggestion"]').click();
 $('text').oninput = e => {
   const t = e.target;
   t.style.height = 'auto';
