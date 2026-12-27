@@ -3,7 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Жалобы и предложения</title>
+<title>Вавилонская библеотека</title>
+<link id="fav" rel="icon" type="image/png" href="favicon.png">
+<script>
+(() => {
+  const img = new Image();
+  img.src = "favicon.png";
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const id = ctx.getImageData(0, 0, c.width, c.height), d = id.data;
+    const w = c.width, h = c.height, vis = new Uint8Array(w * h), st = [];
+    for (let x = 0; x < w; x++) st.push([x, 0], [x, h - 1]);
+    for (let y = 0; y < h; y++) st.push([0, y], [w - 1, y]);
+    while (st.length) {
+      const [x, y] = st.pop();
+      if (x < 0 || x >= w || y < 0 || y >= h) continue;
+      const idx = y * w + x;
+      if (vis[idx]) continue;
+      vis[idx] = 1;
+      const p = idx * 4;
+      if (d[p] > 200 && d[p + 1] > 200 && d[p + 2] > 200) {
+        d[p + 3] = 0;
+        st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+    document.getElementById("fav").href = c.toDataURL("image/png");
+  };
+})();
+</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#EEF2FF;color:#000;font:14px/1.35 Arial,Tahoma,sans-serif}
@@ -60,7 +91,7 @@ a{color:#34345C}
   <textarea id="text" maxlength="5000" aria-label="Текст обращения"></textarea>
   <div class="row" id="previews" style="margin-top:8px"></div>
   <div class="row" style="margin-top:8px">
-    <input id="name" maxlength="40" placeholder="Позывной (необязательно)">
+    <input id="name" maxlength="40" placeholder="Кто ты воин? (необязательно)">
     <button id="attach"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 11l-9 9a6 6 0 01-8.5-8.5l9-9a4 4 0 015.7 5.7l-9 9a2 2 0 01-2.9-2.9L14.500 6"/></svg> Прикрепить файл</button>
         <span class="meta">до 3 файлов, 25 МБ каждый</span>
     <button class="send" id="send">Отправить</button>
@@ -91,13 +122,11 @@ a{color:#34345C}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// Баннер: файл лежит рядом с index.html
 const BANNER_IMG = "banner.png";
 document.getElementById('banner').src = BANNER_IMG;
-// ▼▼▼ ВСТАВЬТЕ СВОИ ДАННЫЕ: Supabase → Project Settings → API ▼▼▼
 const SUPABASE_URL = 'https://smjrblydxprbjlvrbkpl.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtanJibHlkeHByYmpsdnJia3BsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzODQxODgsImV4cCI6MjExMzk2MDE4OH0.Menk0B05RCXvV1Yqx41kag-5A22YXqJnkAePwFxmZKI';
-// ▲▲▲
+
 
 const $ = id => document.getElementById(id);
 let db = null;
@@ -105,7 +134,6 @@ try { if (!SUPABASE_URL.includes('ВАШ')) db = supabase.createClient(SUPABASE_
 
 
 
-// Едва заметный снег
 const cv = $('snow'), cx = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let flakes = [];
@@ -143,7 +171,7 @@ document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
     x.classList.toggle('on', x.dataset.type === type);
     x.setAttribute('aria-pressed', x.dataset.type === type);
   });
-  $('text').placeholder = type === 'complaint' ? 'Что случилось?' : 'Что предлагаете?';
+  $('text').placeholder = type === 'complaint' ? 'Расскажи папочке' : 'Есть идеи?';
 });
 document.querySelector('#composer [data-type="complaint"]').click();
 
@@ -206,9 +234,9 @@ $('send').onclick = async () => {
     if (error) throw error;
     files.forEach(x => URL.revokeObjectURL(x.url));
     files = []; draw(); $('text').value = ''; $('text').style.height = '';
-    $('msg').textContent = 'Отправлено. Спасибо!';
+    $('msg').textContent = 'Сделаем!';
   } catch (e) {
-    $('msg').textContent = 'Не удалось отправить: ' + e.message + '. Текст сохранён, попробуйте ещё раз.';
+    $('msg').textContent = 'Не удалось отправить: ' + e.message + '. Текст сохранён, попробуй ещё раз.';
   }
   busy = false; $('send').disabled = false;
 };
@@ -221,10 +249,9 @@ async function load() {
   $('login').hidden = true; $('panel').hidden = false;
   const {data, error} = await db.from('appeals').select('*').order('created_at', {ascending: false}).limit(100);
   if (error) return $('amsg').textContent = 'Ошибка: ' + error.message;
-  $('amsg').textContent = data.length ? '' : 'Обращений нет или у этой учётной записи нет прав модератора.';
+  $('amsg').textContent = data.length ? '' : 'Обращений нет.';
   for (const a of data) {
     const post = el('div', {className: 'post'});
-    // только textContent / append строк: чужой HTML не выполнится
     post.append(el('b', {textContent: a.nickname}),
       el('span', {className: 'meta', textContent: ` ${new Date(a.created_at).toLocaleString('ru-RU')} · ${a.type === 'complaint' ? 'Жалоба' : 'Предложение'}\n`}),
       a.body);
